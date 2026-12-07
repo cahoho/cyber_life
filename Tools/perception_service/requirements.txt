@@ -1,3 +1,5 @@
-ultralytics>=8.4,<9
-opencv-python>=4.8
-numpy>=1.26
+# PyTorch is not pinned here because CPU/CUDA wheels differ. Use
+# requirements-cuda128.txt for CUDA, or install a CPU build before this file.
+ultralytics==8.4.218
+opencv-python>=4.8,<6
+numpy>=1.26,<3

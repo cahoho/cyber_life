@@ -19,43 +19,62 @@
 - 未提供射线/深度时，三维位置和通行性诚实返回 `null`，不会用语言模型猜测几何。
 - 单消费者顺序处理，保持跟踪器帧序；队列满时以最新帧替代旧帧。
 
-## 启动
+## 环境与启动
+
+以下命令均在 `Tools/perception_service` 下执行。服务必须使用包含 PyTorch
+的虚拟环境；不要直接使用系统 `python`。
+
+### 首次安装（CUDA 12.8）
+
+当前开发机已验证 `torch 2.8.0+cu128`、`torchvision 0.23.0+cu128` 和
+RTX 4060。项目提供单独入口，避免普通 `pip install` 覆盖 CUDA 版 PyTorch：
+
+```powershell
+cd Tools\perception_service
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements-cuda128.txt
+python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+```
+
+最后一条命令必须输出 `True` 和显卡名称。`requirements.txt` 约束了当前代码
+兼容的 Ultralytics、OpenCV 与 NumPy 版本；CUDA 入口只负责选择 PyTorch
+CPU/CUDA wheel。
+
+CPU 模式先安装 CPU 版 PyTorch，再执行 `python -m pip install -r requirements.txt`。
+没有可用 CUDA 时不要使用默认 `-Device 0`。
+
+### 模型与启动
 
 首次使用可下载模型权重：
 
 ```powershell
 cd Tools\perception_service
+.\venv\Scripts\Activate.ps1
 .\download_model.ps1
 ```
 
-下载后权重位于：
+`download_model.ps1` 会直接使用当前目录的虚拟环境，不依赖是否已激活。
 
-```text
-Tools/perception_service/models/yolov8n.pt
-```
-
-然后运行：
+下载后权重位于 `models/yolov8n.pt`。启动 CUDA 后端：
 
 ```powershell
-cd Tools\perception_service
-.\run.ps1
+.\run.ps1 -Backend yolo -Device 0
 ```
 
-没有模型时仍可启动：
+`run.ps1` 固定调用 `venv\Scripts\python.exe`，避免误用没有 PyTorch 的系统
+Python。服务终端需要保持运行。若无 CUDA，使用：
 
 ```powershell
-.\run.ps1 -Backend heuristic
+.\run.ps1 -Backend yolo -Device cpu
 ```
 
-健康检查：
+`auto` 会在模型存在时选择 YOLO。Heuristic 是不加载模型的离线降级路径。
+
+### 验证
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8710/health
-```
-
-查看最新状态：
-
-```powershell
 Invoke-RestMethod http://127.0.0.1:8710/v1/state
 ```
 
@@ -114,16 +133,17 @@ Unity 内的 `EyeCameraSensor` 会自动创建 HTTP 客户端。服务不可用�
 ## Unity 调试
 
 1. 启动服务，访问 `/health` 确认 `status=ready`。
-2. 打开 `Assets/Scenes/SampleScene.scene`，进入 Play Mode。
+2. 打开 `Assets/Scenes/SampleScene.unity`，进入 Play Mode。
 3. 采集默认自动开始；`S` 键可暂停或恢复。
 4. Game 视图左上角应显示连接、RTT、帧号、对象数和 `NAV clear=...` 净空。
 5. 画面中的绿色小点表示射线观测到的可通行地面，红色小点表示障碍。
 6. 按 `Q` 打开问答栏，输入问题后按 Enter。
 7. 停止服务后，Unity 应继续运行并把状态切到 `Offline`，不会阻塞渲染。
 
-如果 Unity Console 提示 `TRANSPORT_OFFLINE`，先确认端口 `8710`、服务日志和
-Windows 防火墙。如果显示 `STALE_RESULT`，说明结果晚于相机位姿允许窗口，
-这属于预期丢弃，不会写入后续 Belief。
+如果 Unity Console 提示 `TRANSPORT_OFFLINE` 或端口 `8710` 拒绝连接，
+说明 Python 服务没有运行。若提示 `TRANSPORT_HTTP_500`，请求已经到达服务，
+应读取启动服务的终端 traceback。如果显示 `STALE_RESULT`，说明结果晚于相机
+位姿允许窗口，这属于预期丢弃，不会写入后续 Belief。
 
 ## 通行网格口径
 

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Unity.VisualScripting;
 using UnityEngine;
 
 namespace CyberLife.Vision
@@ -13,7 +14,7 @@ namespace CyberLife.Vision
         [SerializeField] bool startOnPlay = false;
     
 
-        bool isRunning = true;
+        [SerializeField] bool isRunning = true;
         double nextTime;
         long frameId = 0;
 
@@ -31,7 +32,7 @@ namespace CyberLife.Vision
                 enabled = false;
                 return;
             }
-            isRunning = startOnPlay;
+            isRunning = startOnPlay;    
         }
         void OnDisable () => isRunning = false;
 

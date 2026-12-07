@@ -59,7 +59,7 @@ class HeuristicBackend:
             maxLineGap=18,
         )
         if lines is not None:
-            for line in lines[:, 0]:
+            for line in lines.reshape(-1, 4):
                 start_x, start_y, end_x, end_y = (int(value) for value in line)
                 length = float(np.hypot(end_x - start_x, end_y - start_y))
                 if length > 120:

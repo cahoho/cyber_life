@@ -1,0 +1,7 @@
+--extra-index-url https://download.pytorch.org/whl/cu128
+
+# Verified with the project's RTX 4060 development environment.
+torch==2.8.0+cu128
+torchvision==0.23.0+cu128
+
+-r requirements.txt
